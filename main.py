@@ -10,6 +10,17 @@ from src.convert_mod import build_release_mod
 from src.pyside_app import launch_gui
 
 
+def show_no_arguments_message():
+    from PySide6.QtWidgets import QApplication, QMessageBox
+
+    app = QApplication.instance() or QApplication([])
+    QMessageBox.information(
+        None,
+        "BBConverter",
+        "No arguments provided. Please specify a Legacy mod folder to convert, or use the --gui option to open the GUI",
+    )
+
+
 def ensure_config_dir():
     """Ensure a `config` directory exists next to the executable.
 
@@ -84,7 +95,6 @@ def ensure_config_dir():
 
 
 def main():
-    ensure_config_dir()
     parser = argparse.ArgumentParser(description="Beat Banger Legacy -> Release converter")
     parser.add_argument("--gui", action="store_true", help="Open the PySide6 library GUI")
     parser.add_argument("input_mod", nargs="?", default="", help="Path to the Legacy mod folder")
@@ -96,12 +106,15 @@ def main():
     parser.add_argument("--scenario-name", default=None, help="Optional scenario folder name")
     args = parser.parse_args()
 
+    if not args.gui and not args.input_mod:
+        show_no_arguments_message()
+        return 1
+
+    ensure_config_dir()
+
     if args.gui:
         launch_gui()
         return 0
-
-    if not args.input_mod:
-        raise SystemExit("You must provide an input mod directory or use --gui to open the graphical interface.")
 
     input_mod = os.path.abspath(args.input_mod)
     output_mod = args.output_mod or (input_mod.rstrip(os.sep) + "_Release")
